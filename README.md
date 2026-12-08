@@ -28,7 +28,7 @@ Your computer will warn you the first time, because I haven't paid Apple or Micr
 2. Open the app from Applications. Your Mac will say it can't verify it. Click **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and confirm.
 
-You'll do steps 2 and 3 again when you install a new version.
+The **Open Anyway** button only shows for about an hour after step 2. If it's gone, open the app again. You'll repeat steps 2 and 3 when you install a new version.
 
 **Windows**
 
@@ -60,8 +60,9 @@ Treat the key like a password and don't share it.
 | Google or Gemini didn't accept your key | Copy the whole key from AI Studio again and paste it into Settings. Keys from ChatGPT or Claude don't work here. |
 | Google wants a quick phone check | Go to [your AI Studio projects](https://aistudio.google.com/projects), click **Verify project**, and scan the code with your phone. |
 | You've hit Gemini's free-tier limit | Wait a minute and try again. If it keeps happening, try tomorrow. |
+| Windows says Smart App Control blocked the app | This Windows 11 protection blocks apps without a paid certificate, and it can't be skipped for just one app. I don't recommend turning it off for this. |
 | The microphone button is missing or doesn't work | Click in the text box and use your computer's own dictation. On Windows, press **Windows key + H**. |
-| Something else | [Tell me what happened](https://github.com/ExploreAITogether/adhd-sprint-planner/issues/new/choose) (needs a free GitHub account) or use the [support page](https://exploreaitogether.com/support/). |
+| Something else | [Tell me what happened](https://github.com/ExploreAITogether/adhd-sprint-planner/issues/new/choose) (needs a free GitHub account) or email me from the [About page](https://exploreaitogether.com/about/). |
 
 **To update:** download the newest version above and install it over the old one. Your tasks and settings stay put.
 
