@@ -94,8 +94,7 @@ export async function parseBrainDump(text: string): Promise<Omit<Task, 'id' | 's
       },
     ],
     generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 2048,
     },
   };
 

@@ -1,0 +1,26 @@
+name: Something isn't working
+description: Tell me what went wrong. No technical knowledge needed.
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Please leave out your Gemini key and anything private from your tasks.
+  - type: dropdown
+    id: computer
+    attributes:
+      label: What computer are you on?
+      options: [Mac, Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you clicked, what you expected, and what you saw. Copy any error message. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It's at the bottom of the app's Settings window.
+      placeholder: v1.2.1

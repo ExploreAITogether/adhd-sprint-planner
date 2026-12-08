@@ -1,7 +1,10 @@
 import { getSettings } from './database';
 
-export const GEMINI_API_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+/** Must be a model with free-tier access: nearly every user is on a free key. */
+const GEMINI_MODEL_URL =
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite';
+
+export const GEMINI_API_URL = `${GEMINI_MODEL_URL}:generateContent`;
 
 /** Where users create a free Gemini API key. Linked from Settings and the first-run notice. */
 export const GEMINI_KEY_URL = 'https://aistudio.google.com/apikey';
@@ -15,6 +18,15 @@ export const MISSING_API_KEY_MESSAGE =
 
 export const INVALID_API_KEY_MESSAGE =
   "Gemini didn't accept your API key. Double-check it in Settings.";
+
+export const VERIFY_PROJECT_MESSAGE =
+  'Google wants a quick phone check before this key can use the free tier. Go to aistudio.google.com/projects, click "Verify project", scan the code with your phone, then try again.';
+
+export const UNSUPPORTED_REGION_MESSAGE =
+  "Google doesn't offer the Gemini API where you are, so the app can't make tasks for you. If you're on a VPN, try turning it off.";
+
+export const RETIRED_MODEL_MESSAGE =
+  'Google has retired the AI model this version of the app uses. Download the newest version of ADHD Sprint Planner to fix it.';
 
 export const GEMINI_BUSY_MESSAGE =
   "Gemini is overloaded right now. That's on Google's side, not yours. Give it a minute and try again.";
@@ -65,7 +77,24 @@ export function geminiHeaders(apiKey: string): Record<string, string> {
   };
 }
 
-export type GeminiErrorKind = 'timeout' | 'network' | 'busy' | 'rate-limit' | 'invalid-key' | 'http';
+export type GeminiErrorKind =
+  | 'timeout'
+  | 'network'
+  | 'busy'
+  | 'rate-limit'
+  | 'invalid-key'
+  | 'verify-project'
+  | 'unsupported-region'
+  | 'retired-model'
+  | 'http';
+
+/** Problems the user has to act on, so their message must never be hidden. */
+const USER_FIXABLE_KINDS = new Set<GeminiErrorKind>([
+  'invalid-key',
+  'verify-project',
+  'unsupported-region',
+  'retired-model',
+]);
 
 /** A failed Gemini call, with a user-facing message and a kind callers can branch on. */
 export class GeminiRequestError extends Error {
@@ -80,6 +109,45 @@ export class GeminiRequestError extends Error {
   }
 }
 
+/** True for a missing key or any Gemini error the user has to act on. */
+export function isUserFixable(err: unknown): err is Error {
+  return (
+    err instanceof MissingApiKeyError ||
+    (err instanceof GeminiRequestError && USER_FIXABLE_KINDS.has(err.kind))
+  );
+}
+
+/**
+ * Turn a failed response into a message the user can act on. Status alone isn't
+ * enough: Gemini answers a mistyped key with 400 (API_KEY_INVALID), not 401,
+ * and uses 403 both for rejected keys and for projects awaiting verification.
+ */
+function toRequestError(status: number, body: string): GeminiRequestError {
+  if (body.includes('FREE_TIER_VERIFICATION_REQUIRED') || body.includes('must be verified before')) {
+    return new GeminiRequestError('verify-project', VERIFY_PROJECT_MESSAGE, status);
+  }
+  if (body.includes('User location is not supported')) {
+    return new GeminiRequestError('unsupported-region', UNSUPPORTED_REGION_MESSAGE, status);
+  }
+  if (status === 401 || status === 403 || body.includes('API_KEY_INVALID')) {
+    return new GeminiRequestError('invalid-key', INVALID_API_KEY_MESSAGE, status);
+  }
+  if (status === 404) {
+    return new GeminiRequestError('retired-model', RETIRED_MODEL_MESSAGE, status);
+  }
+  if (status === 429) {
+    return new GeminiRequestError('rate-limit', GEMINI_RATE_LIMIT_MESSAGE, status);
+  }
+  if (RETRYABLE_STATUSES.has(status)) {
+    return new GeminiRequestError('busy', GEMINI_BUSY_MESSAGE, status);
+  }
+  return new GeminiRequestError(
+    'http',
+    `Something went wrong with the AI (error ${status}). Please try again.`,
+    status
+  );
+}
+
 // Gemini returns 503 ("model is overloaded") and other 5xx errors in short
 // bursts, especially on the free tier. These usually clear within seconds, so
 // retry them a couple of times before bothering the user. 429 is a quota
@@ -89,16 +157,11 @@ const RETRY_DELAYS_MS = [1_500, 4_000];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function postOnce(apiKey: string, body: unknown, timeoutMs: number): Promise<Response> {
+async function send(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(GEMINI_API_URL, {
-      method: 'POST',
-      headers: geminiHeaders(apiKey),
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    return await fetch(url, { ...init, signal: controller.signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new GeminiRequestError('timeout', "That took too long. Let's try again.");
@@ -118,7 +181,11 @@ export async function requestGemini(body: unknown, timeoutMs: number): Promise<G
   const apiKey = await getApiKey();
 
   for (let attempt = 0; ; attempt++) {
-    const response = await postOnce(apiKey, body, timeoutMs);
+    const response = await send(
+      GEMINI_API_URL,
+      { method: 'POST', headers: geminiHeaders(apiKey), body: JSON.stringify(body) },
+      timeoutMs
+    );
 
     if (response.ok) {
       return (await response.json()) as GeminiResponse;
@@ -132,20 +199,18 @@ export async function requestGemini(body: unknown, timeoutMs: number): Promise<G
     const errorBody = await response.text().catch(() => '');
     console.error(`Gemini request failed (${response.status}):`, errorBody);
 
-    if (response.status === 401 || response.status === 403) {
-      throw new GeminiRequestError('invalid-key', INVALID_API_KEY_MESSAGE, response.status);
-    }
-    if (response.status === 429) {
-      throw new GeminiRequestError('rate-limit', GEMINI_RATE_LIMIT_MESSAGE, response.status);
-    }
-    if (RETRYABLE_STATUSES.has(response.status)) {
-      throw new GeminiRequestError('busy', GEMINI_BUSY_MESSAGE, response.status);
-    }
-    throw new GeminiRequestError(
-      'http',
-      `Something went wrong with the AI (error ${response.status}). Please try again.`,
-      response.status
-    );
+    throw toRequestError(response.status, errorBody);
+  }
+}
+
+/**
+ * Check a key with Google without generating anything (it only looks up the
+ * model, so no brain dump text is sent). Throws GeminiRequestError if it fails.
+ */
+export async function checkApiKey(apiKey: string): Promise<void> {
+  const response = await send(GEMINI_MODEL_URL, { headers: { 'x-goog-api-key': apiKey } }, 10_000);
+  if (!response.ok) {
+    throw toRequestError(response.status, await response.text().catch(() => ''));
   }
 }
 

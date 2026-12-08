@@ -3,7 +3,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { useTheme } from '../hooks/useTheme'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { getSettings, updateSettings } from '../lib/database'
-import { GEMINI_KEY_URL, GOOGLE_BILLING_URL, GOOGLE_BILLING_HELP_URL } from '../lib/geminiConfig'
+import { checkApiKey, GeminiRequestError, GEMINI_KEY_URL, GOOGLE_BILLING_URL, GOOGLE_BILLING_HELP_URL } from '../lib/geminiConfig'
 import type { Settings } from '../types'
 import ModalShell from './ModalShell'
 import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon, MonitorIcon, MoonIcon, SparklesIcon, SunIcon } from './icons'
@@ -23,6 +23,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [showApiKey, setShowApiKey] = useState(false)
   const [showFreeTierGuide, setShowFreeTierGuide] = useState(false)
   const [apiKeyError, setApiKeyError] = useState<string | null>(null)
+  const [keyCheck, setKeyCheck] = useState<'idle' | 'checking' | 'works' | 'unknown'>('idle')
   const [savedField, setSavedField] = useState<string | null>(null)
   const [isClosing, setIsClosing] = useState(false)
   const [appVersion, setAppVersion] = useState<string | null>(null)
@@ -76,6 +77,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     const trimmed = apiKey.trim()
     if (trimmed === savedApiKey) return
     setApiKeyError(null)
+    setKeyCheck('idle')
     try {
       await updateSettings({ api_key: trimmed.length > 0 ? trimmed : null })
       setApiKey(trimmed)
@@ -83,6 +85,24 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       showSaved('apiKey')
     } catch {
       setApiKeyError("Couldn't save the key. Please try again.")
+      return
+    }
+    if (!trimmed) return
+
+    // Try the key straight away, so a bad paste shows up here and not after
+    // the user has written a whole brain dump.
+    setKeyCheck('checking')
+    try {
+      await checkApiKey(trimmed)
+      setKeyCheck('works')
+    } catch (err) {
+      const isOffline = err instanceof GeminiRequestError && (err.kind === 'network' || err.kind === 'timeout')
+      setKeyCheck(isOffline ? 'unknown' : 'idle')
+      if (!isOffline) {
+        setApiKeyError(err instanceof GeminiRequestError && err.kind === 'invalid-key'
+          ? "Google didn't accept this key. Copy the whole key from AI Studio and paste it again."
+          : err instanceof Error ? err.message : "Couldn't check the key. Please try again.")
+      }
     }
   }, [apiKey, savedApiKey, showSaved])
 
@@ -94,6 +114,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       await updateSettings({ api_key: null })
       setApiKey('')
       setSavedApiKey('')
+      setKeyCheck('idle')
       showSaved('apiKey')
     } catch {
       setApiKeyError("Couldn't clear the key. Please try again.")
@@ -130,9 +151,17 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     { value: 'system', label: 'System', icon: <MonitorIcon size={15} /> },
   ]
 
-  const keyStatus = savedApiKey
-    ? 'Key saved on this device'
-    : 'No key yet. AI parsing and Help Me prompts need one.'
+  const keyStatus = !savedApiKey
+    ? 'No key yet. Paste one below to get started.'
+    : apiKeyError
+      ? 'Not working yet'
+      : keyCheck === 'checking'
+        ? 'Checking your key with Google...'
+        : keyCheck === 'works'
+          ? 'Google accepted your key. Close Settings and start.'
+          : keyCheck === 'unknown'
+            ? "Key saved. Couldn't reach Google to check it."
+            : 'Key saved on this device'
 
   return (
     <ModalShell
@@ -155,7 +184,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                 <label htmlFor="gemini-api-key" className="text-[15px] font-medium block">
                   Gemini API key
                 </label>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--t-text-light)' }}>
+                <p className="text-xs mt-0.5" role="status" style={{ color: 'var(--t-text-light)' }}>
                   {keyStatus}
                 </p>
               </div>
@@ -170,6 +199,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                   onChange={(e) => {
                     setApiKey(e.target.value)
                     setApiKeyError(null)
+                    setKeyCheck('idle')
                   }}
                   onKeyDown={handleApiKeyKeyDown}
                   placeholder="Paste your key here"
@@ -193,7 +223,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
               <button
                 type="button"
                 onClick={handleSaveApiKey}
-                disabled={!apiKeyDirty}
+                disabled={!apiKeyDirty || keyCheck === 'checking'}
                 className="btn btn-primary shrink-0 text-sm px-4 h-11 !rounded-xl"
               >
                 Save
@@ -205,7 +235,9 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
               </p>
             )}
             <p className="text-xs mt-2 leading-relaxed" style={{ color: 'var(--t-text-faint)' }}>
-              Stored only on this device. Brain dumps are sent to Gemini under your key.
+              Your key is stored only on this device. Your brain dumps go to Google to be
+              turned into tasks. On the free tier, Google may use them to improve its products
+              and people may review them, so leave out anything private.
             </p>
             <div className="flex items-center justify-between gap-3">
               <a
