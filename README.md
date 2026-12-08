@@ -20,7 +20,7 @@ You don't need anything else on this page. The files listed above are the app's 
 
 ## Install it
 
-Your computer will warn you the first time, because I haven't paid Apple or Microsoft to certify a free app. Only continue if you downloaded it from this page.
+Your computer will warn you the first time, because certifying an app costs money and I haven't done that for a free one. Only continue if you downloaded it from this page.
 
 **Mac**
 
