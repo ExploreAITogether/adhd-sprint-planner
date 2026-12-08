@@ -1,5 +1,5 @@
 import type { Task } from '../types';
-import { GeminiRequestError, MissingApiKeyError, requestGemini } from './geminiConfig';
+import { isUserFixable, requestGemini } from './geminiConfig';
 import type { GeminiResponse } from './geminiConfig';
 
 const META_PROMPT = `You are a helpful AI prompt engineer. Given a task from an ADHD-friendly sprint planner, generate a ready-to-use prompt that the user can paste into any AI assistant (like Claude, ChatGPT, etc.) to get help completing the task.
@@ -63,8 +63,7 @@ export async function generateHelpPrompt(task: Task): Promise<string> {
       },
     ],
     generationConfig: {
-      temperature: 0.8,
-      maxOutputTokens: 512,
+      maxOutputTokens: 1024,
     },
   };
 
@@ -72,10 +71,9 @@ export async function generateHelpPrompt(task: Task): Promise<string> {
   try {
     data = await requestGemini(body, 15_000);
   } catch (err) {
-    // A missing or rejected key is something the user can fix, so surface it
-    // instead of silently falling back to the generic prompt.
-    if (err instanceof MissingApiKeyError) throw err;
-    if (err instanceof GeminiRequestError && err.kind === 'invalid-key') throw err;
+    // Surface anything the user can fix (missing or rejected key, unverified
+    // project) instead of silently falling back to the generic prompt.
+    if (isUserFixable(err)) throw err;
     return FALLBACK_PROMPT(task.title);
   }
 

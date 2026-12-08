@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { Task } from '../types'
 import { generateHelpPrompt } from '../lib/promptGenerator'
-import { INVALID_API_KEY_MESSAGE } from '../lib/geminiConfig'
+import { isUserFixable } from '../lib/geminiConfig'
 import { updateTaskPrompt } from '../lib/database'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import ModalShell from './ModalShell'
@@ -14,9 +14,9 @@ interface HelpPromptModalProps {
 
 type ModalState = 'loading' | 'success' | 'error'
 
-/** Surface user-fixable problems (missing or rejected API key) verbatim; keep everything else generic. */
+/** Surface user-fixable problems (such as a missing or rejected API key) verbatim; keep everything else generic. */
 function promptErrorMessage(err: unknown): string {
-  if (err instanceof Error && (err.name === 'MissingApiKeyError' || err.message === INVALID_API_KEY_MESSAGE)) {
+  if (isUserFixable(err)) {
     return err.message
   }
   return 'Something went wrong generating the prompt.'

@@ -1,259 +1,84 @@
 # ADHD Sprint Planner
 
-A calming desktop app that takes messy brain dumps and turns them into clear, manageable task sprints. Built with a Headspace/Calm aesthetic specifically for ADHD brains.
+Type or say everything that's in your head. The app turns it into one to five small tasks, and you check them off.
+
+It's free, there's no account, and your tasks are saved on your own computer. Made by [Explore AI Together](https://exploreaitogether.com).
+
+![Five sample tasks in the app, with two checked off](docs/images/sprint.png)
 
 ## Download
 
-Free for macOS and Windows. Get the latest installer from the [Releases page](https://github.com/ExploreAITogether/adhd-sprint-planner/releases/latest).
+### [⬇ Download for Mac](https://github.com/ExploreAITogether/adhd-sprint-planner/releases/latest/download/ADHD-Sprint-Planner-Mac.dmg)
 
-**Mac** (10.15 or newer, Apple Silicon and Intel): download the `.dmg`.
+macOS 10.15 or newer, any Mac
 
-1. Open the `.dmg` and drag the app to Applications.
-2. Double-click the app. macOS will warn that it can't verify the app and won't open it, because the app isn't notarized by Apple. Click **Done**.
+### [⬇ Download for Windows](https://github.com/ExploreAITogether/adhd-sprint-planner/releases/latest/download/ADHD-Sprint-Planner-Windows-setup.exe)
+
+Windows 10 or 11, 64-bit
+
+You don't need anything else on this page. The files listed above are the app's source code.
+
+## Install it
+
+Your computer will warn you the first time, because I haven't paid Apple or Microsoft to certify a free app. Only continue if you downloaded it from this page.
+
+**Mac**
+
+1. Open the downloaded file and drag the app into **Applications**.
+2. Open the app from Applications. Your Mac will say it can't verify it. Click **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and confirm.
 
-You repeat steps 2 and 3 for each new version you install.
+You'll do steps 2 and 3 again when you install a new version.
 
-**Windows** (10 or 11, 64-bit): download the `-setup.exe` and run it. If a blue SmartScreen box appears, click **More info**, then **Run anyway**.
+**Windows**
 
-**Then add your free Gemini key:** the AI features use your own key, which stays on your computer. Create one at [Google AI Studio](https://aistudio.google.com/apikey) and paste it into **Settings → Gemini API key** in the app.
+1. Open the downloaded file.
+2. If a blue "Windows protected your PC" box appears, click **More info**, then **Run anyway**.
+3. Follow the installer.
 
-To update, download the newest installer and install over the top. Your data and settings stay put.
+## Add your free Gemini key
 
-## How It Works
+The app uses Google's Gemini to sort your thoughts, and Google needs to know who's asking. A key is a long password that does that. It's free and doesn't need a credit card. You must be 18 or older.
 
-1. **Dump your thoughts** -- Type or speak whatever is on your mind
-2. **AI parses tasks** -- Gemini extracts 1-5 clear, actionable tasks with emojis and tags
-3. **Complete your sprint** -- Check off tasks with satisfying animations and sounds
-4. **Track your history** -- See everything you've accomplished, searchable and exportable
+1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in with a Google account.
+2. Copy the key it made for you, or click **Create API key** if there isn't one.
+3. In the app, click **Add key in Settings**, paste the key, and click **Save**. The app checks it with Google and tells you if it was accepted.
 
-## Features
+Treat the key like a password and don't share it.
 
-- **Brain dump input** with voice recognition support
-- **AI-powered task parsing** via Gemini 2.5 Flash (free tier)
-- **Satisfying completion animations** -- check fills, bursts, strikethroughs, and celebration particles
-- **Completion sounds** -- subtle audio chimes using Web Audio API
-- **"Help Me" prompts** -- AI generates ready-to-paste prompts for any task
-- **Sprint history** with search, tag filtering, and date grouping
-- **Markdown export** -- save your history to `.md` files; the save dialog remembers the last folder you used
-- **Light / Dark / System themes** -- calm palettes that follow your OS preference
-- **Settings** -- paste your own Gemini API key, toggle sounds, pick theme
-- **Local-first storage** -- SQLite database, your data stays on your device
-- **Cross-platform** -- macOS and Windows via Tauri
+## What happens to what you type
 
-## Tech Stack
+- **Saved on your computer:** your tasks, history, settings and key. I can't see any of it.
+- **Sent to Google:** the text of a brain dump when you click **Make tasks**, and a task's title and tags when you click **Help**.
+- **On the free tier, Google can use that text to improve its products, and human reviewers may read it.** Google says not to submit sensitive, confidential or personal information. Keep names, health details and work secrets out of your brain dumps. The rules are different in the EEA, Switzerland and the UK, and for paid keys: there, Google doesn't use your text to improve its products. See [Google's terms](https://ai.google.dev/gemini-api/terms).
+- **Voice input** uses your system's speech recognition, which may send audio to Apple or Microsoft.
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | [Tauri 2](https://tauri.app/) (Rust backend, web frontend) |
-| Frontend | React 19 + TypeScript 5.9 |
-| Styling | Tailwind CSS 4 + CSS custom properties |
-| Build | Vite 7 |
-| AI | [Gemini 2.5 Flash](https://ai.google.dev/) (free tier) |
-| Database | SQLite via `tauri-plugin-sql` |
-| Audio | Web Audio API |
-| Voice | Web Speech API |
+## If something goes wrong
 
-## Getting Started
+| What you see | What to do |
+|---|---|
+| Google or Gemini didn't accept your key | Copy the whole key from AI Studio again and paste it into Settings. Keys from ChatGPT or Claude don't work here. |
+| Google wants a quick phone check | Go to [your AI Studio projects](https://aistudio.google.com/projects), click **Verify project**, and scan the code with your phone. |
+| You've hit Gemini's free-tier limit | Wait a minute and try again. If it keeps happening, try tomorrow. |
+| The microphone button is missing or doesn't work | Click in the text box and use your computer's own dictation. On Windows, press **Windows key + H**. |
+| Something else | [Tell me what happened](https://github.com/ExploreAITogether/adhd-sprint-planner/issues/new/choose) (needs a free GitHub account) or use the [support page](https://exploreaitogether.com/support/). |
 
-### Prerequisites
+**To update:** download the newest version above and install it over the old one. Your tasks and settings stay put.
 
-- [Node.js](https://nodejs.org/) 18+
-- [Rust](https://www.rust-lang.org/tools/install) (latest stable)
-- Platform build tools:
-  - **macOS**: Xcode Command Line Tools (`xcode-select --install`)
-  - **Windows**: [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with "Desktop development with C++"
-  - **Linux**: `sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`
-- A [Gemini API key](https://aistudio.google.com/apikey) (free) -- entered inside the app, see below
+**To remove it:** on a Mac, drag the app from Applications to the Trash. On Windows, uninstall it from **Settings → Apps**. Your saved tasks stay in this folder until you delete it:
 
-### Setup
+- Mac: `~/Library/Application Support/com.adhd-sprint-planner.app`
+- Windows: `%APPDATA%\com.adhd-sprint-planner.app`
 
-```bash
-# Clone the repo
-git clone https://github.com/ExploreAITogether/adhd-sprint-planner.git
-cd adhd-sprint-planner
+## What else it does
 
-# Install dependencies
-npm install
+- **Help** writes a prompt for a task that you can paste into Claude or ChatGPT.
+- **History** keeps every sprint. Search it, filter by tag, or save it as a text file.
+- **Day themes** give each weekday a focus, like "📝 Writing".
+- Light and dark modes, and sounds you can turn off.
 
-# Run in development
-npm run tauri dev
-```
+## For developers
 
-### Gemini API key (bring your own)
+Built with Tauri, React and SQLite. See the [developer guide](docs/DEVELOPMENT.md) to run it or build it yourself. The original spec, prompts and AI code review are in [docs/history](docs/history).
 
-The app does not ship with an API key. On first launch you'll see a notice
-above the brain dump box; click **Add key in Settings** (or the gear icon),
-paste a key from [Google AI Studio](https://aistudio.google.com/apikey), and
-press **Save**. Settings also includes a **Use Gemini’s free tier** guide below
-the key field.
-
-For a new key, create a project in Google AI Studio and leave its billing tier
-on **Free**. Setting up billing or buying prepaid credits isn't required for
-free-tier access. Model availability, region eligibility, and usage limits apply.
-
-If your key's project already uses Tier 1 or another paid tier:
-
-1. In AI Studio, identify the project linked to your key.
-2. Open [Google Cloud Billing](https://console.cloud.google.com/billing) and
-   select that project's billing account.
-3. Scroll down the left sidebar to **Billing management → Account management**.
-4. Under **Projects linked to this billing account**, find your project and
-   click the **three dots (⋮) in its Actions column**.
-5. Choose **Disable billing** and confirm for that project.
-
-This returns Gemini API access to the free tier. Other paid services in the
-project will stop, some cloud resources may be deleted, and existing charges
-still apply. Check for other services before confirming. If the project already
-shows **Free**, no change is needed. After switching, try making tasks in the app.
-See [Google's billing instructions](https://docs.cloud.google.com/billing/docs/how-to/modify-project)
-for details.
-
-The key is stored in the app's local SQLite database on your machine and is
-sent only to Google's Gemini API, in a request header, when you parse a brain
-dump or generate a "Help Me" prompt. No `.env` file or rebuild is needed to
-change or rotate it.
-
-## Building for Release
-
-### GitHub Actions (recommended — builds both platforms)
-
-The [Release workflow](.github/workflows/release.yml) builds installers for
-**macOS** (universal binary: Apple Silicon + Intel) and **Windows** (.msi and
-.exe) and attaches them to a draft GitHub Release.
-
-No secrets are needed: the build contains no API key. Each user adds their
-own Gemini key in Settings after installing.
-
-**To cut a release**, either:
-
-```bash
-# Option A: push a version tag
-git tag v1.2.0
-git push origin v1.2.0
-
-# Option B: trigger manually
-gh workflow run release.yml
-```
-
-Then test the draft's installers (see [Download](#download) for the install
-steps) and publish it from the GitHub Releases page.
-
-> Bumping the version: update `version` in `package.json`,
-> `src-tauri/tauri.conf.json`, and `src-tauri/Cargo.toml`, then tag to match.
-> The Settings footer reads the version at runtime.
-
-### Local build — macOS
-
-```bash
-npm run tauri build
-```
-
-Outputs:
-- `.app` bundle in `src-tauri/target/release/bundle/macos/`
-- `.dmg` installer in `src-tauri/target/release/bundle/dmg/`
-
-### Local build — Windows
-
-```bash
-npm run tauri build
-```
-
-Outputs:
-- `.exe` in `src-tauri/target/release/`
-- `.msi` installer in `src-tauri/target/release/bundle/msi/`
-- NSIS installer in `src-tauri/target/release/bundle/nsis/`
-
-### Code Signing
-
-Releases are not signed with a paid certificate, which is why the install steps above include a warning.
-
-- **macOS**: Builds are ad-hoc signed (`bundle.macOS.signingIdentity: "-"` in `tauri.conf.json`). Without that, macOS reports a downloaded copy as damaged and offers no Open Anyway. Removing the warning needs an Apple Developer account ($99/year) for Developer ID signing and notarization: replace the `-` identity and add `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, and `APPLE_TEAM_ID` as secrets passed to the release workflow. See the [Tauri macOS signing docs](https://v2.tauri.app/distribute/sign/macos/).
-- **Windows**: SmartScreen warns about unsigned installers. Removing the warning needs a code signing certificate. See the [Tauri Windows signing docs](https://v2.tauri.app/distribute/sign/windows/).
-
-## Project Structure
-
-```
-src/                        # React frontend
-  components/
-    LandingScreen.tsx       # Brain dump input
-    SprintView.tsx          # Active sprint with task cards
-    TaskCard.tsx            # Individual task with animations
-    HistoryView.tsx         # Past sprints with search & export
-    HelpPromptModal.tsx     # AI prompt generator modal
-    SettingsModal.tsx       # Settings panel
-    ErrorBoundary.tsx       # Global error handler
-  contexts/
-    ThemeContext.tsx         # Light/dark/system theme provider
-  hooks/
-    useSpeechRecognition.ts # Voice input hook
-  lib/
-    database.ts             # SQLite operations
-    gemini.ts               # Gemini API integration
-    promptGenerator.ts      # Help prompt generation
-    sounds.ts               # Web Audio sound effects
-  types/
-    index.ts                # TypeScript interfaces
-  App.tsx                   # Main app with view routing
-  index.css                 # Theme variables & animations
-
-src-tauri/                  # Rust backend
-  src/
-    lib.rs                  # Tauri plugin initialization
-    main.rs                 # Entry point
-  capabilities/
-    default.json            # Security permissions
-  tauri.conf.json           # App configuration
-  Cargo.toml                # Rust dependencies
-```
-
-## Testing Checklist
-
-- [ ] App launches without errors
-- [ ] Text brain dump creates tasks correctly
-- [ ] Voice input works (Chrome/Edge)
-- [ ] Tasks check off with animations and sounds
-- [ ] Progress bar and celebration on sprint completion
-- [ ] History view loads and displays grouped by date
-- [ ] Search filters by title and `#tag` syntax
-- [ ] Markdown export creates valid file
-- [ ] Help prompts generate and cache correctly
-- [ ] Settings persist across app restart
-- [ ] Fresh install shows the "add a Gemini key" notice; saving a key in Settings enables parsing and Help Me prompts
-- [ ] Rejected API key shows a message pointing at Settings
-- [ ] Clear key in Settings brings the first-run notice back, and AI calls ask for a key again
-- [ ] Theme switching (light/dark/system) works
-- [ ] Window resizing down to 400px minimum width
-- [ ] Error boundary catches unexpected crashes
-- [ ] Offline: history viewable, AI shows connection error
-- [ ] API rate limit shows friendly message
-
-## Data Storage
-
-All data is stored locally in a SQLite database:
-- **macOS**: `~/Library/Application Support/com.adhd-sprint-planner.app/adhd-sprint-planner.db`
-- **Windows**: `%APPDATA%/com.adhd-sprint-planner.app/adhd-sprint-planner.db`
-- **Linux**: `~/.local/share/com.adhd-sprint-planner.app/adhd-sprint-planner.db`
-
-## Privacy
-
-- **Everything stays local.** Sprints, tasks, day themes, settings, and your Gemini API key live in the SQLite database above. There is no account, no telemetry, and no sync.
-- **What leaves your machine.** When you click *Make tasks*, the brain dump text is sent to Google's Gemini API using your own API key. When you open *Help Me* on a task, that task's title and tags are sent the same way. Nothing else is transmitted. Google's handling of that data is governed by the [Gemini API terms](https://ai.google.dev/gemini-api/terms).
-- **Voice input** uses the platform's Web Speech API, which may route audio through the OS or browser vendor's speech service depending on your system.
-- **Markdown export** writes only to the folder you choose (Downloads, Documents, or Desktop).
-
-## Future Ideas
-
-- Recurring/template sprints
-- Drag-and-drop task reordering
-- Pomodoro timer integration
-- Task time estimates and tracking
-- Multiple sprint queues
-- Cloud sync (optional, opt-in)
-- Mobile companion app
-- Custom sound packs
-- Focus mode with ambient sounds
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE): use it, change it, share it.

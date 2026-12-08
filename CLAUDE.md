@@ -4,7 +4,7 @@
 
 ADHD Sprint Planner is a desktop app that turns messy brain dumps into clear, actionable task sprints. Users type (or voice-dictate) a stream-of-consciousness dump, Gemini AI parses it into 1-5 discrete tasks, and users complete them with satisfying animations and sound effects.
 
-**Tech stack:** Tauri v2 (Rust backend + React 19 frontend), TypeScript, Tailwind CSS v4, SQLite via `@tauri-apps/plugin-sql`, Gemini 2.5 Flash API (free tier).
+**Tech stack:** Tauri v2 (Rust backend + React 19 frontend), TypeScript, Tailwind CSS v4, SQLite via `@tauri-apps/plugin-sql`, Gemini 3.5 Flash-Lite API (free tier).
 
 **Design philosophy:** Calming Headspace/Calm aesthetic with soft gradients, gentle animations, and micro-interactions. Low friction input, dopamine-hit completion feedback (particles, sounds, celebrations). Local-first data — everything stored in SQLite on disk, no account needed.
 
@@ -58,7 +58,7 @@ src-tauri/
 
 - **`src/App.tsx`** — Main app state (active sprint, current view, weekly themes, loading/error). Routes between `LandingScreen`, `SprintView`, and `HistoryView`. Manages day theme editing flow and weekly strip data refresh.
 - **`src/lib/database.ts`** — All database operations. Singleton `getDb()` pattern. Schema creation in `initDatabase()`. CRUD for sprints, tasks, settings, and day themes.
-- **`src/lib/gemini.ts`** — Calls Gemini 2.5 Flash to parse brain dump text into 1-5 tasks with title, emoji, and tags. API key comes from the `settings.api_key` column via `getApiKey()` in `src/lib/geminiConfig.ts`, which also centralizes the model URL and the user-facing missing/invalid key messages.
+- **`src/lib/gemini.ts`** — Calls Gemini 3.5 Flash-Lite to parse brain dump text into 1-5 tasks with title, emoji, and tags. API key comes from the `settings.api_key` column via `getApiKey()` in `src/lib/geminiConfig.ts`, which also centralizes the model URL and the user-facing missing/invalid key messages.
 - **`src/lib/promptGenerator.ts`** — Generates AI-friendly help prompts for individual tasks. Results cached in the `tasks.generated_prompt` column.
 - **`src/types/index.ts`** — All shared TypeScript interfaces.
 
@@ -146,9 +146,11 @@ src-tauri/
 - `getApiKey()` in `src/lib/geminiConfig.ts` is async, reads settings, and throws `MissingApiKeyError` (friendly message pointing at Settings) when no key is saved. `hasApiKey()` drives the first-run notice on `LandingScreen`.
 - The key is sent as the `x-goog-api-key` request header, never as a `?key=` URL parameter.
 - `App.tsx` re-checks the key when `SettingsModal` closes so the first-run notice disappears as soon as a key is saved.
-- 401/403 responses surface `INVALID_API_KEY_MESSAGE` (points at Settings) in both brain dump parsing and Help Me prompts.
-- Model URL lives in `src/lib/geminiConfig.ts`. Update there if Gemini deprecates the current model (history: `gemini-2.0-flash` → `gemini-2.5-flash` after 2.0 hit `RESOURCE_EXHAUSTED` 429s on free tier)
-- All Gemini calls go through `requestGemini()` in `geminiConfig.ts`, which retries 5xx overloads ("model is overloaded" 503s are common on the free tier) and maps 401/403, 429, and 5xx to friendly messages. Never show the raw response body to the user.
+- Gemini answers a mistyped key with **400** `API_KEY_INVALID`, not 401, so `toRequestError()` in `geminiConfig.ts` reads the response body as well as the status. Errors the user must act on (rejected key, project needing Google's phone verification, unsupported region, retired model) are listed in `USER_FIXABLE_KINDS` and shown in both brain dump parsing and Help Me prompts.
+- Saving a key in Settings calls `checkApiKey()`, which looks up the model and sends no user text.
+- Free-tier text can be used by Google to improve its products and may be read by human reviewers. Keep that notice in Settings and the README.
+- Model URL lives in `src/lib/geminiConfig.ts`. Update there if Gemini deprecates the current model (history: `gemini-2.0-flash` → `gemini-2.5-flash` after 2.0 hit `RESOURCE_EXHAUSTED` 429s on free tier → `gemini-3.5-flash-lite` after Google deprecated 2.5 Flash on 2026-12-01). Pick a model with free-tier access, and don't send `temperature`, `top_p` or `top_k`: Gemini 3.x deprecates them. Installed copies can't update themselves, so a retired model breaks them until the user reinstalls
+- All Gemini calls go through `requestGemini()` in `geminiConfig.ts`, which retries 5xx overloads ("model is overloaded" 503s are common on the free tier) and maps failures to friendly messages. Never show the raw response body to the user.
 - Never commit a real key anywhere in the repo, including docs and tests.
 - Voice-to-text does **not** use Gemini. It uses the Web Speech API via `useSpeechRecognition`; Gemini is used for brain dump parsing and Help Me prompt generation.
 
@@ -185,3 +187,8 @@ Fully implemented end-to-end. Lets users assign an emoji + name theme to each we
 - **UI:** `WeeklyStrip` (horizontal day buttons above main card on landing + sprint views), `ThemeEditorModal` (set/edit/clear per-day theme)
 - **Integration:** App.tsx manages state, refreshes on mount + theme save/clear + task toggle. Today's theme shown above heading on both LandingScreen and SprintView.
 - **Accessibility:** aria-labels on day buttons, focus trap in modal, dialog role, labeled inputs, 44px min tap targets
+
+## Public Downloads
+
+- The README and the blog link straight to `releases/latest/download/ADHD-Sprint-Planner-Mac.dmg` and `releases/latest/download/ADHD-Sprint-Planner-Windows-setup.exe`. The release workflow sets those names with `assetNamePattern`; never rename them.
+- `README.md` is for non-technical people who want the app. Developer material goes in `docs/DEVELOPMENT.md`.
