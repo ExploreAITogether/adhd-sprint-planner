@@ -117,6 +117,19 @@ Outputs:
 - `.app` bundle in `src-tauri/target/release/bundle/macos/`
 - `.dmg` installer in `src-tauri/target/release/bundle/dmg/`
 
+If GitHub has no Mac runner free ("The job was not acquired by Runner"), build the
+release installer on a Mac instead. The flags keep your home folder path out of the
+public file:
+
+```bash
+rustup target add x86_64-apple-darwin
+RUSTFLAGS="--remap-path-prefix=$HOME=/build" CFLAGS="-ffile-prefix-map=$HOME=/build" \
+  npm run tauri build -- --target universal-apple-darwin --bundles dmg
+```
+
+Rename the result to `ADHD-Sprint-Planner-Mac.dmg` and add it to the draft with
+`gh release upload`.
+
 ### Local build — Windows
 
 ```bash
